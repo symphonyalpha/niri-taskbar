@@ -365,10 +365,15 @@ impl Instance {
         let mut omitted = self.buttons.keys().copied().collect::<BTreeSet<_>>();
 
         for window in windows.iter().filter(|window| {
-            filter
+            let output_matches = filter
                 .lock()
                 .expect("output filter lock")
-                .should_show(window.output().unwrap_or_default())
+                .should_show(window.output().unwrap_or_default());
+
+            let workspace_matches = !self.state.config().current_workspace_only()
+                || window.workspace_active();
+
+            output_matches && workspace_matches
         }) {
             let button = match self.buttons.entry(window.id) {
                 Entry::Occupied(entry) => entry.into_mut(),

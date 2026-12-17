@@ -71,6 +71,12 @@ impl WindowSet {
                     }
                 }
             }
+
+            Event::WorkspaceActivated { id, .. } => {
+                if let Some(Inner::Ready(state)) = &mut self.0 {
+                    state.activate_workspace(id);
+                }
+            }
             _ => {}
         }
 
@@ -171,6 +177,18 @@ impl Niri {
         self.windows.insert(window.id, window);
     }
 
+    fn activate_workspace(&mut self, id: u64) {
+        if let Some(workspace) = self.workspaces.get(&id) {
+            let output = workspace.output.clone();
+
+            for ws in self.workspaces.values_mut() {
+                if ws.output == output {
+                    ws.is_active = ws.id == id;
+                }
+            }
+        }
+    }
+
     /// Create a snapshot of the current window state, ordered by workspace index.
     fn snapshot(&self) -> Snapshot {
         struct WindowWorkspace<'a> {
@@ -189,7 +207,7 @@ impl Niri {
                 }
                 None
             })
-            .collect();
+        .collect();
         wws.sort_by(|a, b| {
             // Compare by workspace ID first, then window position, then window ID as a last
             // fallback.
@@ -203,37 +221,43 @@ impl Niri {
                     // Compare by column index, then tile index within the column.
                     a_pos.0.cmp(&b_pos.0).then_with(|| a_pos.1.cmp(&b_pos.1))
                 })
-                .then_with(|| a.window.id.cmp(&b.window.id))
+            .then_with(|| a.window.id.cmp(&b.window.id))
         });
 
         wws.into_iter()
             .map(|ww| Window {
                 window: ww.window.clone(),
                 output: ww.workspace.output.clone(),
+                workspace_active: ww.workspace.is_active,
             })
-            .collect()
+        .collect()
     }
 }
 
-/// A snapshot of current toplevel windows, ordered by workspace index.
-pub type Snapshot = Vec<Window>;
+    /// A snapshot of current toplevel windows, ordered by workspace index.
+    pub type Snapshot = Vec<Window>;
 
 #[derive(Debug, Clone)]
-pub struct Window {
-    window: NiriWindow,
-    output: Option<String>,
-}
-
-impl Window {
-    pub fn output(&self) -> Option<&str> {
-        self.output.as_deref()
+    pub struct Window {
+        window: NiriWindow,
+        output: Option<String>,
+        workspace_active: bool,
     }
-}
 
-impl Deref for Window {
-    type Target = NiriWindow;
+    impl Window {
+        pub fn output(&self) -> Option<&str> {
+            self.output.as_deref()
+        }
 
-    fn deref(&self) -> &Self::Target {
-        &self.window
+        pub fn workspace_active(&self) -> bool {
+            self.workspace_active
+        }
     }
-}
+
+    impl Deref for Window {
+        type Target = NiriWindow;
+
+        fn deref(&self) -> &Self::Target {
+            &self.window
+        }
+    }

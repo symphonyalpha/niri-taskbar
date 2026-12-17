@@ -13,6 +13,8 @@ pub struct Config {
     notifications: Notifications,
     #[serde(default)]
     show_all_outputs: bool,
+    #[serde(default)]
+    current_workspace_only: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -99,6 +101,11 @@ impl Config {
     pub fn show_all_outputs(&self) -> bool {
         self.show_all_outputs
     }
+
+    pub fn current_workspace_only(&self) -> bool {
+        self.current_workspace_only
+    }
+
 }
 
 #[derive(Deserialize, Debug)]
