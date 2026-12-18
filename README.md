@@ -144,6 +144,16 @@ level taskbar element is given the class `.niri-taskbar`, and contains `button`
 elements within it. The only CSS class that is applied by default is the
 `focused` class, which is added to the button for the currently focused window.
 
+When there are no windows to show, the `.niri-taskbar` container also gets the
+`empty` class, so you can hide its background:
+
+```css
+.niri-taskbar.empty {
+  background: transparent;
+  padding: 0;
+}
+```
+
 The default styling assumes a dark background. It provides a basic hover
 effect, and highlights the focused window.
 

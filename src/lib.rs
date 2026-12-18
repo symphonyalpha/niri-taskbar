@@ -72,6 +72,8 @@ async fn init(info: &waybar_cffi::InitInfo, state: State) -> Result<(), Error> {
     let root = info.get_root_widget();
     let container = gtk::Box::new(Orientation::Horizontal, 0);
     container.style_context().add_class("niri-taskbar");
+    // No windows yet: start empty so the container can be hidden with CSS.
+    container.style_context().add_class("empty");
     root.add(&container);
 
     // We need to spawn a task to receive the window snapshots and update the container.
@@ -405,6 +407,14 @@ impl Instance {
             if let Some(button) = self.buttons.remove(&id) {
                 self.container.remove(button.widget());
             }
+        }
+
+        // Let CSS hide the container (e.g. its background) when there are no buttons.
+        let context = self.container.style_context();
+        if self.buttons.is_empty() {
+            context.add_class("empty");
+        } else {
+            context.remove_class("empty");
         }
 
         // Ensure everything is rendered.
